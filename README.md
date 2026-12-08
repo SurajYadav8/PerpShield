@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Solana Perps Risk Dashboard
 
-## Getting Started
+**One place to see your liquidation risk across Solana perpetual venues.**
 
-First, run the development server:
+Paste a wallet address (or connect Phantom / Solflare) and instantly see every open perp position on **Jupiter Perps** and **Pacifica** — with liquidation price, distance to liquidation, leverage, funding, and a Safe / Warning / Danger badge. Read-only: nothing to sign.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+![Dashboard](docs/dashboard.png)
+
+## Features (v0.1)
+
+- Wallet connect (Phantom, Solflare) **or** manual address input; `?address=` URLs are shareable
+- Aggregates open positions from **Jupiter Perps** and **Pacifica**
+- Per position: market, side, size (USD + base), leverage (isolated/cross), entry, mark, liquidation price, distance to liquidation, unrealized PnL
+- Risk badge per position and overall:
+  - **Danger**: < 10% price move to liquidation
+  - **Warning**: < 25%
+  - **Safe**: otherwise, or no reachable liquidation price
+- Funding display: Pacifica hourly funding (pay/earn for your side) and Jupiter hourly borrow fees, plus a market table for SOL/BTC/ETH and every market you hold
+- Positions sorted riskiest-first, auto-refresh every 20s
+- "Try a live trader" button picks a public Pacifica trader with open positions, so judges can see value without having positions
+- Responsive: table on desktop, cards on mobile
+- Per-venue status chips. If one venue API fails, the others still render.
+
+## How it works
+
+```
+Browser ──► /api/positions?address=…  ──► Jupiter Perps API  (perps-api.jup.ag)
+        │                              └─► Pacifica API       (api.pacifica.fi)
+        ├─► /api/funding?markets=…     ──► both venues' funding/borrow data
+        └─► /api/sample                ──► Pacifica leaderboard → live public trader
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+All venue calls run in Next.js route handlers, which avoids CORS problems and keeps the client small. Each venue adapter (`src/lib/venues/*.ts`) normalizes its data into a shared `Position` type (`src/lib/types.ts`). Risk math is in `src/lib/risk.ts`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Long: `distance = (mark − liq) / mark`
+- Short: `distance = (liq − mark) / mark`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Venue notes:
 
-## Learn More
+- **Jupiter Perps**: positions, mark, liquidation price and leverage come from the Jupiter perps API. Jupiter has no funding rate; positions pay an hourly borrow fee (from `/pool-info`).
+- **Pacifica**: positions + venue-computed liquidation price from `/positions`, marks and hourly funding from `/info/prices`. Cross-margin leverage is shown as position notional ÷ account equity. A non-positive liquidation price means the position is effectively unliquidatable and is shown as "No liq. risk".
 
-To learn more about Next.js, take a look at the following resources:
+Adding a venue = one file that returns `Position[]`, registered in `src/lib/aggregate.ts`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Run locally
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm install
+npm run dev
+# open http://localhost:3000
+```
 
-## Deploy on Vercel
+Optional: copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_RPC_URL` (Helius etc.). The RPC is only used by the wallet adapter; position data comes from venue APIs.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deploy
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Push to GitHub and import into [Vercel](https://vercel.com/new). No env vars are required.
+
+## Tech
+
+Next.js (App Router) · TypeScript · Tailwind CSS · `@solana/wallet-adapter` · Vercel
+
+## Built during the hackathon
+
+Everything in this repo was built during the hackathon:
+
+- Venue research: reverse-engineering the Jupiter Perps and Pacifica public endpoints and response shapes
+- Venue adapters + normalized position model
+- Liquidation distance and risk-level engine
+- API routes (positions, funding, live sample trader)
+- Dashboard UI (summary cards, risk table / mobile cards, funding panel), wallet connect
+
+## Roadmap
+
+- More venues (Drift, Phoenix, GMTrade)
+- Telegram / Discord liquidation alerts
+- Stress testing ("what if SOL moves −X%?")
+- Shareable risk reports
+
+_Not financial advice. Liquidation prices are venue-reported estimates and may differ from actual execution._
