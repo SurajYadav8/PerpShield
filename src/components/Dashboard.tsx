@@ -9,6 +9,7 @@ import { VENUE_LABEL, type PositionsResponse } from "@/lib/types";
 import { FundingPanel } from "./FundingPanel";
 import { PositionsTable } from "./PositionsTable";
 import { SummaryCards } from "./SummaryCards";
+import { WalletCollateral } from "./WalletCollateral";
 
 const WalletMultiButton = dynamic(
   () => import("@solana/wallet-adapter-react-ui").then((m) => m.WalletMultiButton),
@@ -206,6 +207,8 @@ export function Dashboard() {
               </button>
             </div>
           </div>
+
+          <WalletCollateral address={address} refreshKey={refreshKey} />
 
           {!data && loading && <SkeletonRows />}
 

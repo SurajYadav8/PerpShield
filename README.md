@@ -22,6 +22,7 @@ Paste a wallet address (or connect Phantom / Solflare) and instantly see every o
 - "Try a live trader" button picks a public Pacifica trader with open positions, so judges can see value without having positions
 - Responsive: table on desktop, cards on mobile
 - Per-venue status chips. If one venue API fails, the others still render.
+- Wallet collateral strip: the wallet's SOL + USDC balance (read over **Helius RPC**) shown as funds available to top up margin before a liquidation
 
 ## How it works
 
@@ -29,7 +30,8 @@ Paste a wallet address (or connect Phantom / Solflare) and instantly see every o
 Browser ──► /api/positions?address=…  ──► Jupiter Perps API  (perps-api.jup.ag)
         │                              └─► Pacifica API       (api.pacifica.fi)
         ├─► /api/funding?markets=…     ──► both venues' funding/borrow data
-        └─► /api/sample                ──► Pacifica leaderboard → live public trader
+        ├─► /api/sample                ──► Pacifica leaderboard → live public trader
+        └─► /api/balances?address=…    ──► Helius RPC (getBalance, getTokenAccountsByOwner)
 ```
 
 All venue calls run in Next.js route handlers, which avoids CORS problems and keeps the client small. Each venue adapter (`src/lib/venues/*.ts`) normalizes its data into a shared `Position` type (`src/lib/types.ts`). Risk math is in `src/lib/risk.ts`:
@@ -52,15 +54,17 @@ npm run dev
 # open http://localhost:3000
 ```
 
-Optional: copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_RPC_URL` (Helius etc.). The RPC is only used by the wallet adapter; position data comes from venue APIs.
+Optional: copy `.env.example` to `.env.local` and set `HELIUS_RPC_URL` (e.g. `https://mainnet.helius-rpc.com/?api-key=…`). It's used server-side for wallet balance reads, and falls back to the public mainnet RPC if unset. Position data comes from the venue APIs.
 
 ## Deploy
 
-Push to GitHub and import into [Vercel](https://vercel.com/new). No env vars are required.
+Push to GitHub and import into [Vercel](https://vercel.com/new), then add `HELIUS_RPC_URL` as an environment variable.
 
 ## Tech
 
-Next.js (App Router) · TypeScript · Tailwind CSS · `@solana/wallet-adapter` · Vercel
+Next.js (App Router) · TypeScript · Tailwind CSS · `@solana/wallet-adapter` · [Helius](https://helius.dev) RPC · Vercel
+
+Thanks to **Helius** for the hackathon Developer plan. PerpShield's on-chain wallet reads run on Helius RPC.
 
 ## Built during the hackathon
 
