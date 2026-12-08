@@ -2,6 +2,8 @@
 
 **One place to see your liquidation risk across Solana perpetual venues.**
 
+**Live demo: [perpshield.vercel.app](https://perpshield.vercel.app)** · Click "Try a live trader" to see it with real positions.
+
 Paste a wallet address (or connect Phantom / Solflare) and instantly see every open perp position on **Jupiter Perps** and **Pacifica** — with liquidation price, distance to liquidation, leverage, funding, and a Safe / Warning / Danger badge. Read-only: nothing to sign.
 
 ![Dashboard](docs/dashboard.png)
